@@ -9,6 +9,6 @@ runs:
       run: |
         cd $GITHUB_WORKSPACE/device_kernel/
         curl https://raw.githubusercontent.com/maxsteeel/nomount/refs/heads/master/kernel/setup.sh | bash -s
-        python3 -c 'p="fs/nomount/nomount.c";s=open(p).read();s=s.replace("vfs_getattr_nosec(&info->r_path, stat)","vfs_getattr_nosec(&info->r_path, stat, STATX_BASIC_STATS, AT_STATX_SYNC_AS_STAT)").replace("static int nm_getattr(struct vfsmount *mnt, struct dentry *dentry, struct kstat *stat)","static int nm_getattr(const struct path *path, struct kstat *stat, u32 request_mask, unsigned int query_flags)");open(p,"w").write(s)'
+        python3 -c 'p="fs/nomount/nomount.c";s=open(p).read();s=s.replace("vfs_getattr_nosec(&info->r_path, stat)","vfs_getattr_nosec(&info->r_path, stat, STATX_BASIC_STATS, AT_STATX_SYNC_AS_STAT)").replace("static int nm_getattr(struct vfsmount *mnt, struct dentry *dentry, struct kstat *stat)","static int nm_getattr(const struct path *path, struct kstat *stat, u32 request_mask, unsigned int query_flags)").replace("d_backing_inode(dentry)","d_backing_inode(path->dentry)").replace("d_inode(dentry)","d_inode(path->dentry)");open(p,"w").write(s)'
         echo "CONFIG_NOMOUNT=y" >> ./arch/${{ env.KERNEL_ARCH }}/configs/${{ env.DEFCONFIG_NAME }}
         echo "[+] Patched NoMount for your kernel successfully."

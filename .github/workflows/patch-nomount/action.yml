@@ -9,6 +9,33 @@ runs:
         run: |
           cd $GITHUB_WORKSPACE/device_kernel/
           curl https://raw.githubusercontent.com/maxsteeel/nomount/refs/heads/master/kernel/setup.sh | bash -s
+          cd $GITHUB_WORKSPACE/device_kernel
+
+          python3 - << 'EOF'
+          p = "fs/nomount/nomount.c"
+          with open(p, "r") as f:
+          s = f.read()
+
+          # 1. 修复第 854 行 vfs_getattr_nosec 缺 2 个参数的问题
+          s = s.replace(
+          "vfs_getattr_nosec(&info->r_path, stat)",
+          "vfs_getattr_nosec(&info->r_path, stat, STATX_BASIC_STATS, AT_STATX_SYNC_AS_STAT)"
+          )
+
+          # 2. 修复 nm_getattr 函数定义，适配 4 参数新版 getattr 签名
+          old_fn = "static int nm_getattr(struct vfsmount *mnt, struct dentry *dentry, struct kstat *stat)"
+          new_fn = "static int nm_getattr(const struct path *path, struct kstat *stat, u32 request_mask, unsigned int query_flags)"
+          if old_fn in s:
+          s = s.replace(old_fn, new_fn)
+          # 替换函数体内可能用到 mnt / dentry 的常见写法
+          s = s.replace("mnt->mnt_sb", "path->mnt->mnt_sb")
+          s = s.replace("d_backing_inode(dentry)", "d_backing_inode(path->dentry)")
+          s = s.replace("d_inode(dentry)", "d_inode(path->dentry)")
+          s = s.replace("dentry->", "path->dentry->")
+
+         with open(p, "w") as f:
+         f.write(s)
+         EOF
 
           echo "CONFIG_NOMOUNT=y" >> ./arch/${{ env.KERNEL_ARCH }}/configs/${{ env.DEFCONFIG_NAME }}
 

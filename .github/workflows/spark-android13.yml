@@ -1,1 +1,151 @@
-1
+name: Build Xiaomi Mi MIX 2S (Evolution X 10 A15)
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+env:
+  # Device env
+  DEVICE_NAME : "xiaomi_mix2s"
+  DEVICE_CODENAME : "polaris"
+
+  CUSTOM_CMDS : "CLANG_TRIPLE=aarch64-linux-gnu-"
+  EXTRA_CMDS : "LD=ld.lld"
+
+  # 修改为你指定的内核源码和分支
+  KERNEL_SOURCE : "https://github.com/gzhi8527-star/android_kernel_xiaomi_sdm845.git"
+  KERNEL_BRANCH : "staging"
+
+  CLANG_SOURCE : "https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git"
+  CLANG_BRANCH : "lineage-20.0"
+
+  GCC_GNU : false
+  GCC_64_SOURCE : "https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9.git"
+  GCC_64_BRANCH : "android12L-release"
+  GCC_32_SOURCE : "https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9.git"
+  GCC_32_BRANCH : "android12L-release"
+
+  DEFCONFIG_SOURCE: ""
+  DEFCONFIG_NAME : "vendor/xiaomi/mi845_defconfig"
+  DEFCONFIG_ORIGIN_IMAGE: ""
+  DEFCONFIG_FROM_BOOT: false
+
+  KERNELSU_SOURCE : ""
+  KERNELSU_BRANCH : ""
+
+  KERNELSU_AUTO_GET : "false"  # 关闭 KernelSU 自动拉取
+  KERNELSU_AUTO_FORK : "bakasu" 
+
+  SUSFS_ENABLE : false         # 关闭 SUSFS
+  SUSFS_FIXED : false
+
+  AK3_SOURCE : "https://github.com/osm0sis/AnyKernel3.git"
+  AK3_BRANCH : "master"
+
+  BOOT_SOURCE : ""
+
+  NEED_DTBO : false
+  NEED_SAFE_DTBO : false
+
+  ROM_TEXT : "evolution_x_a15"
+
+  # Other env
+  PYTHON_VERSION: "3" # Only 2(Ubuntu 22.04 and Ubuntu 20.04) or 3(Any OS Versions).
+
+  PACK_METHOD: "AnyKernel3" # AnyKernel3 need SOURCE and BRANCH, MKBOOTIMG needn't it.
+  PACK_KMODULES: "false" # if u want pack kernel modules (.ko) into AnyKernel3.
+
+  KERNELSU_METHOD: "shell" # shell, manual and only.
+  KERNELSU_SUS_PATCH: "false" # if u need manual susfs patch to kernelsu.
+
+  PATCHES_SOURCE: "JackA1ltman/NonGKI_Kernel_Patches" 
+  PATCHES_BRANCH: "mi_kernel" 
+
+  SUSFS_FOLDER_FIXED: "mix2s_evox_a15" 
+  SUSFS_PATCH_FIXED: "susfs_fixed" 
+
+  REKERNEL_ENABLE: "false"       # 关闭 Re:Kernel
+  DROIDSPACES_ENABLE: "false"    # 关闭 Droidspaces
+  NOMOUNT_ENABLE: "false"        # 关闭 NoMount
+  FGETPRIORITY_ENABLE: "false"   # 关闭 hide getpriority
+  VPNHIDE_ENABLE: "false"        # 关闭 hide vpn status
+
+  HOOK_METHOD: "syscall" 
+
+  KPM_ENABLE: "false" 
+  KPM_INLINE: "false" 
+  KPM_KPATCH_NEXT: "false" 
+
+  BASEBAND_GUARD_ENABLE: "false" # 关闭 Baseband Guard（通常也依赖额外补丁）
+  BASEBAND_GUARD_BOOT: "false" 
+
+  GENERATE_DTB: "false" 
+  GENERATE_CHIP: "qcom" 
+
+  BUILD_DEBUGGER: "false" 
+  SKIP_PATCH: "false" 
+
+  BUILD_OTHER_CONFIG: "true" # Merge config files.
+  MERGE_CONFIG_FILES: "vendor/xiaomi/polaris.config,vendor/debugfs.config"
+
+  FREE_MORE_SPACE: "false" # if u want get more space, enabled it.
+
+jobs:
+  build-kernel:
+    name: Xiaomi Mi MIX 2S (Evolution X 10 A15)
+    runs-on: ubuntu-24.04 
+    env:
+      CCACHE_COMPILERCHECK: "%compiler% -dumpmachine; %compiler% -dumpversion"
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_HARDLINK: "true"
+
+    steps:
+      - name: ⏰ Checkout repository
+        uses: actions/checkout@v6
+
+      - name: ⌛️ Compilation environment preparation
+        uses: ./.github/workflows/build-env
+
+      - name: ⚙️ Get neccssary tools
+        uses: ./.github/workflows/build-ready
+
+      # 下面这些与补丁相关的 steps 全部注释掉了
+      # - name: 🪝 Patch Kernel of SUSFS
+      #   uses: ./.github/workflows/patch-susfs
+
+      # - name: 🔗 Patch for no-kprobe
+      #   uses: ./.github/workflows/patch-no-kprobe
+
+      - name: 🪛 Extra Kernel Options
+        run: |
+          # Only ${{ env.DEVICE_NAME }} use it.
+          cd $GITHUB_WORKSPACE/device_kernel
+          
+          # Nothing
+
+      # - name: 🧰 Patch Kernel of Re:Kernel
+      #   uses: ./.github/workflows/patch-rekernel
+
+      # - name: 💿 Patch Kernel of Droidspaces
+      #   uses: ./.github/workflows/patch-droidspaces
+
+      # - name: 🔒 Patch Kernel of Baseband Guard
+      #   uses: ./.github/workflows/patch-baseband-guard
+
+      # - name: 🛡️ Patch Kernel of NoMount
+      #   uses: ./.github/workflows/patch-nomount
+
+      # - name: ⛔ Patch Kernel of fgetpriority
+      #   uses: ./.github/workflows/patch-fgetpriority
+
+      # - name: 🛜 Patch Kernel of VPNHide
+      #   uses: ./.github/workflows/patch-vpnhide
+
+      - name: 🚀 Build Process
+        uses: ./.github/workflows/build-process
+
+      - name: 🔩 Pack Process
+        uses: ./.github/workflows/pack-process
+
+      - name: ✏️ Upload Artifacts
+        uses: ./.github/workflows/upload-files

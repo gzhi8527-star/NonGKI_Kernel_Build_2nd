@@ -14,7 +14,7 @@ env:
 
   # 修改为你指定的内核源码和分支
   KERNEL_SOURCE : "https://github.com/gzhi8527-star/android_kernel_xiaomi_sdm845.git"
-  KERNEL_BRANCH : "staging"
+  KERNEL_BRANCH : "lineage-20.0"
 
   CLANG_SOURCE : "https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git"
   CLANG_BRANCH : "lineage-20.0"
